@@ -1,0 +1,145 @@
+/*
+ * COLD Bricks · Filament admin theme overlay (light + dark).
+ *
+ * Sits on top of the default Filament CSS. Only tunes the body background,
+ * sidebar palette and a few accent surfaces — does NOT touch internal form
+ * component layout, so Filament's spacing stays intact.
+ */
+
+:root {
+    --gb-bg:        #d8e3ef;
+    --gb-bg-dark:   #0f172a;     /* slate-900 — backdrop for dark mode */
+    --gb-ink:       #1d2940;
+    --gb-mute:      #5b6b82;
+    --gb-coral:     #ee6c4d;
+    --gb-yellow:    #f4c52d;
+}
+
+/* ==============================================================
+ * Body background — light mode.
+ * Single fixed tile (cover, no-repeat) — no overlapping seams.
+ * ============================================================== */
+.fi-body,
+.fi-layout,
+.fi-simple-layout {
+    background-color: var(--gb-bg);
+    background-image: url('/img/fon.png');
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+/* ==============================================================
+ * Body background — dark mode
+ * Drop the bright brick pattern entirely; use a deep navy backdrop
+ * so the sidebar + cards have proper contrast.
+ * ============================================================== */
+.dark .fi-body,
+.dark .fi-layout,
+.dark .fi-simple-layout {
+    background-color: var(--gb-bg-dark) !important;
+    background-image: none !important;
+}
+
+/* ==============================================================
+ * Sidebar — light mode only.
+ * In dark mode Filament already renders a dark sidebar, so leave
+ * it alone to avoid double-styling.
+ * ============================================================== */
+.fi-sidebar,
+.fi-sidebar-nav,
+.fi-sidebar-header {
+    background-color: var(--gb-ink);
+    color: #fff;
+}
+.fi-sidebar .fi-sidebar-item-label,
+.fi-sidebar a,
+.fi-sidebar button {
+    color: rgba(255, 255, 255, 0.85);
+}
+.fi-sidebar .fi-sidebar-group-label {
+    color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+}
+.fi-sidebar-item > .fi-sidebar-item-button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-button,
+.fi-sidebar-item-active > .fi-sidebar-item-button {
+    background-color: var(--gb-coral) !important;
+    color: #fff !important;
+}
+
+/* In dark mode revert sidebar colors to Filament defaults. */
+.dark .fi-sidebar,
+.dark .fi-sidebar-nav,
+.dark .fi-sidebar-header {
+    background-color: initial;
+    color: initial;
+}
+.dark .fi-sidebar .fi-sidebar-item-label,
+.dark .fi-sidebar a,
+.dark .fi-sidebar button,
+.dark .fi-sidebar .fi-sidebar-group-label {
+    color: initial;
+}
+
+/* ==============================================================
+ * Topbar — only soft tint in light mode.
+ * ============================================================== */
+.fi-topbar {
+    background-color: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(6px);
+}
+.dark .fi-topbar {
+    background-color: initial;
+    backdrop-filter: none;
+}
+
+/* ==============================================================
+ * Headings — slightly bolder, brand navy in light mode.
+ * ============================================================== */
+.fi-header-heading {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+.fi-header-heading,
+.fi-section-header-heading {
+    color: var(--gb-ink);
+}
+.dark .fi-header-heading,
+.dark .fi-section-header-heading {
+    color: inherit;
+}
+
+/* ==============================================================
+ * Navigation badges (e.g. pending bookings counter) — brand coral.
+ * ============================================================== */
+.fi-sidebar-item .fi-badge {
+    background-color: var(--gb-coral) !important;
+    color: #fff !important;
+}
+
+/* ==============================================================
+ * Login-screen polish only — does not touch panel forms,
+ * so admin edit pages keep their default spacing.
+ * ============================================================== */
+.fi-simple-page-heading {
+    color: var(--gb-ink);
+    font-weight: 800;
+}
+.dark .fi-simple-page-heading {
+    color: inherit;
+}
+
+/* Soft yellow disc behind the logo image on login + sidebar header. */
+.fi-simple-header img,
+.fi-sidebar-header > a img {
+    background: var(--gb-yellow);
+    padding: 4px;
+    border-radius: 9999px;
+    box-shadow: 0 4px 12px -4px rgba(29, 41, 64, 0.35);
+}
