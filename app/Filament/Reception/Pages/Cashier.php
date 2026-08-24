@@ -47,7 +47,7 @@ class Cashier extends Page implements HasForms
             ->schema([
                 Forms\Components\Select::make('event_id')
                     ->label('Услуга')
-                    ->options(fn () => Event::active()->orderBy('order')->pluck('title', 'id'))
+                    ->options(fn () => Event::active()->visibleOnReception()->orderBy('order')->pluck('title', 'id'))
                     ->searchable()
                     ->required()
                     ->live()
