@@ -32,4 +32,17 @@ class TimeSlot extends Model
                 : $this->time;
         });
     }
+
+    /**
+     * Slot time expressed in minutes since midnight (e.g. "10:30" => 630).
+     * Used to compute the 2-hour booking block between slots.
+     */
+    protected function minutes(): Attribute
+    {
+        return Attribute::get(function (): int {
+            [$h, $m] = array_map('intval', explode(':', $this->time));
+
+            return $h * 60 + $m;
+        });
+    }
 }

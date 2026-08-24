@@ -2,12 +2,14 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\UsernameLogin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
@@ -31,11 +33,11 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
-            ->brandName('COLD Bricks · Админ-панель')
-            ->brandLogo(asset('img/logogold.png'))
+            ->login(UsernameLogin::class)
+            ->brandName('Голд Брикс · Админ-панель')
+            ->brandLogo(asset('img/kubik.png'))
             ->brandLogoHeight('2.25rem')
-            ->favicon(asset('img/logogold.png'))
+            ->favicon(asset('img/kubik.png'))
             ->colors([
                 // Coral as primary accent, with supporting brand tones.
                 'primary' => Color::hex('#ee6c4d'),
@@ -45,8 +47,11 @@ class AdminPanelProvider extends PanelProvider
                 'warning' => Color::hex('#f4c52d'),
                 'danger'  => Color::Rose,
             ])
-            // Keep Filament's default font (Inter) — avoids a blocking CDN
-            // fetch when the network is slow.
+            // Use a local/system font (no url) so Filament does NOT fetch a web
+            // font from fonts.bunny.net on every page — that external request
+            // was adding ~1.5s to each admin load. The actual font-family is
+            // pinned to a system stack in public/css/admin.css.
+            ->font('Manrope', provider: LocalFontProvider::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

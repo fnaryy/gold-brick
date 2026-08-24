@@ -31,8 +31,8 @@ class BookingReminder extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $subject = $this->daysBefore === 1
-            ? 'COLD Bricks — мероприятие уже завтра!'
-            : 'COLD Bricks — напоминание о мероприятии';
+            ? 'Голд Брикс — мероприятие уже завтра!'
+            : 'Голд Брикс — напоминание о мероприятии';
 
         return new Envelope(subject: $subject);
     }

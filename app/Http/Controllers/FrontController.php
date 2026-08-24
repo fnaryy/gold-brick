@@ -6,10 +6,12 @@ use App\Http\Requests\BookingRequest;
 use App\Mail\BookingConfirmation;
 use App\Models\Booking;
 use App\Models\City;
+use App\Models\ContentBlock;
 use App\Models\Event;
 use App\Models\TimeSlot;
 use App\Services\TelegramNotifier;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -33,7 +35,60 @@ class FrontController extends Controller
         $cities    = City::orderBy('name')->get();
         $timeSlots = TimeSlot::orderBy('time')->get();
 
-        return view('site.index', compact('events', 'cities', 'timeSlots'));
+        // Admin-managed content blocks ("плашки"), only the active ones.
+        $blocks = ContentBlock::active()
+            ->with('images')
+            ->orderBy('order')
+            ->get();
+
+        return view('site.index', compact('events', 'cities', 'timeSlots', 'blocks'));
+    }
+
+    /**
+     * Length (minutes) of the block a single booking holds for a given
+     * service in a given city. Slots closer than this to an existing
+     * booking are considered busy and hidden from the form.
+     */
+    public const BOOKING_BLOCK_MINUTES = 120;
+
+    /**
+     * GET /booking/slots — time slots still available for a given
+     * service (event) + city + date, honouring the 2-hour block rule.
+     */
+    public function slots(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'event_id' => ['required', 'integer', 'exists:events,id'],
+            'city_id'  => ['required', 'integer', 'exists:cities,id'],
+            'date'     => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        // Minutes-since-midnight of every active booking for this service+city+date.
+        $bookedMinutes = Booking::query()
+            ->where('event_id', $data['event_id'])
+            ->where('city_id', $data['city_id'])
+            ->whereDate('date', $data['date'])
+            ->where('status', '!=', Booking::STATUS_CANCELED)
+            ->with('timeSlot')
+            ->get()
+            ->map(fn (Booking $b) => $b->timeSlot?->minutes)
+            ->filter(fn ($m) => $m !== null)
+            ->all();
+
+        $available = TimeSlot::orderBy('time')->get()
+            ->filter(function (TimeSlot $slot) use ($bookedMinutes) {
+                foreach ($bookedMinutes as $booked) {
+                    if (abs($slot->minutes - $booked) < self::BOOKING_BLOCK_MINUTES) {
+                        return false; // within a 2-hour block of an existing booking
+                    }
+                }
+
+                return true;
+            })
+            ->map(fn (TimeSlot $s) => ['id' => $s->id, 'label' => $s->display_name])
+            ->values();
+
+        return response()->json(['slots' => $available]);
     }
 
     /**

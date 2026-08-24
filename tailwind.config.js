@@ -30,11 +30,15 @@ export default {
                 'gb-purple':  '#7c5ed0', // звук, видео, урок 3/4
             },
             fontFamily: {
+                // Body text and headings stay on the readable Manrope.
                 sans:    ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
                 display: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                // Brand logo only — the Bounded display font (loaded via @font-face in the
+                // layout head). Manrope is the fallback until the font file is in place.
+                brand:   ['Bounded', 'Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
             },
             backgroundImage: {
-                'gb-fon': "url('/img/fon.png')",
+                'gb-fon': "url('/img/fon.webp')",
             },
             boxShadow: {
                 'gb-card': '0 10px 30px -12px rgba(29, 41, 64, 0.18)',

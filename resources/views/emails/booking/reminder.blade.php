@@ -28,6 +28,5 @@
         <p><strong>Стоимость:</strong> {{ $booking->event->price_formatted }}</p>
     </div>
 
-    <p>Если планы изменились — пожалуйста, ответьте на&nbsp;это письмо или свяжитесь с&nbsp;нами по&nbsp;телефону.</p>
-    <p>Ждём вас!<br>Команда GOLD&nbsp;Bricks</p>
+    <p>Ждём вас!<br>Команда Голд&nbsp;Брикс</p>
 @endsection

@@ -10,19 +10,29 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
- * Admin user (used to sign in to the Filament panel).
+ * Admin / reception user (used to sign in to the Filament panels).
  *
- * Out of the box any registered User can access /admin. Tighten this in
- * canAccessPanel() if you ever expose user registration to the public.
+ * role = 'admin'     — full access to /admin (content, bookings, events).
+ * role = 'reception' — access to /reception only (cashier + stats).
  */
 class User extends Authenticatable implements FilamentUser
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const ROLE_ADMIN     = 'admin';
+    public const ROLE_RECEPTION = 'reception';
+
+    public const ROLES = [
+        self::ROLE_ADMIN     => 'Администратор',
+        self::ROLE_RECEPTION => 'Ресепшен (касса)',
+    ];
+
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
+        'role',
     ];
 
     protected $hidden = [
@@ -35,11 +45,26 @@ class User extends Authenticatable implements FilamentUser
         'password'          => 'hashed',
     ];
 
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isReception(): bool
+    {
+        return $this->role === self::ROLE_RECEPTION;
+    }
+
     /**
-     * Filament panel gate. Customize per environment if needed.
+     * Filament panel gate: 'admin' panel — admins only, 'reception' panel —
+     * reception staff or admins (owner can also use the cash register).
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return match ($panel->getId()) {
+            'admin'     => $this->isAdmin(),
+            'reception' => $this->isReception() || $this->isAdmin(),
+            default     => false,
+        };
     }
 }

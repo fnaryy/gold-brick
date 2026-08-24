@@ -38,7 +38,9 @@ class EventResource extends Resource
                     ->numeric()
                     ->required()
                     ->default(0)
-                    ->minValue(0),
+                    ->minValue(0)
+                    ->prefix('От')
+                    ->helperText('На сайте отображается как «От … ₽». Укажите минимальную цену.'),
 
                 Forms\Components\Toggle::make('is_active')
                     ->label('Опубликовано')

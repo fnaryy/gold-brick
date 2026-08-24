@@ -84,11 +84,12 @@ class Event extends Model implements Sortable
     }
 
     /**
-     * Format price as "1 500 ₽".
+     * Format price as "От 1 500 ₽" — the admin enters the base price,
+     * the public site prefixes it with "От" (starting price).
      */
     protected function priceFormatted(): Attribute
     {
-        return Attribute::get(fn (): string => number_format($this->price, 0, ',', ' ').' ₽');
+        return Attribute::get(fn (): string => 'От '.number_format($this->price, 0, ',', ' ').' ₽');
     }
 
     // -----------------------------------------------------------------

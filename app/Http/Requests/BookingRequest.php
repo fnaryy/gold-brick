@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Controllers\FrontController;
+use App\Models\Booking;
 use App\Models\Event;
 use App\Models\TimeSlot;
 use Carbon\Carbon;
@@ -84,11 +86,42 @@ class BookingRequest extends FormRequest
                 }
             }
 
+            // 2b) Phone must be a complete 11-digit Russian number.
+            if ($phone = $this->input('phone')) {
+                if (strlen(preg_replace('/\D/', '', (string) $phone)) !== 11) {
+                    $v->errors()->add('phone', 'Укажите номер телефона полностью: +7 (XXX) XXX-XX-XX.');
+                }
+            }
+
             // 3) Time slot must really exist (exists rule already covers it,
             // but we double-check here so a deleted slot doesn't pass).
-            if ($slotId = $this->input('time_slot_id')) {
-                if (! TimeSlot::whereKey($slotId)->exists()) {
-                    $v->errors()->add('time_slot_id', 'Время больше недоступно.');
+            $slot = ($slotId = $this->input('time_slot_id'))
+                ? TimeSlot::find($slotId)
+                : null;
+
+            if ($slotId && ! $slot) {
+                $v->errors()->add('time_slot_id', 'Время больше недоступно.');
+            }
+
+            // 4) The slot must not fall within the 2-hour block of an existing
+            // booking for the same service + city + date (mirrors the form filter).
+            $eventId = $this->input('event_id');
+            $cityId  = $this->input('city_id');
+            $date    = $this->input('date');
+
+            if ($slot && $eventId && $cityId && $date) {
+                $conflict = Booking::query()
+                    ->where('event_id', $eventId)
+                    ->where('city_id', $cityId)
+                    ->whereDate('date', $date)
+                    ->where('status', '!=', Booking::STATUS_CANCELED)
+                    ->with('timeSlot')
+                    ->get()
+                    ->contains(fn (Booking $b) => $b->timeSlot
+                        && abs($b->timeSlot->minutes - $slot->minutes) < FrontController::BOOKING_BLOCK_MINUTES);
+
+                if ($conflict) {
+                    $v->errors()->add('time_slot_id', 'Это время недоступно: на эту услугу в выбранном городе уже есть запись в пределах 2 часов. Выберите другое время.');
                 }
             }
         });

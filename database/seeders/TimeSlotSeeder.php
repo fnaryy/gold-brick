@@ -9,15 +9,35 @@ class TimeSlotSeeder extends Seeder
 {
     public function run(): void
     {
-        $slots = [
-            ['time' => '10:00', 'label' => 'Утренний'],
-            ['time' => '12:00', 'label' => 'Дневной'],
-            ['time' => '14:00', 'label' => 'Послеобеденный'],
-            ['time' => '16:00', 'label' => 'Вечерний'],
+        // Booking time slots shown in the form (stored zero-padded so the
+        // string sort matches chronological order).
+        $times = [
+            '09:00',
+            '09:30',
+            '10:00',
+            '10:30',
+            '11:00',
+            '11:30',
+            '12:00',
+            '12:20',
+            '13:30',
         ];
 
-        foreach ($slots as $slot) {
-            TimeSlot::firstOrCreate(['time' => $slot['time']], $slot);
+        // Re-map existing rows in place first (keeps booking foreign keys valid,
+        // `time` is unique with restrictOnDelete), then create any missing slots.
+        $existing = TimeSlot::orderBy('id')->get();
+
+        foreach ($times as $i => $time) {
+            if (isset($existing[$i])) {
+                $existing[$i]->update(['time' => $time, 'label' => null]);
+            } else {
+                TimeSlot::create(['time' => $time, 'label' => null]);
+            }
         }
+
+        // Drop leftover slots outside the new list, but only if unused by bookings.
+        TimeSlot::whereNotIn('time', $times)
+            ->whereDoesntHave('bookings')
+            ->delete();
     }
 }

@@ -28,7 +28,7 @@ class BookingConfirmation extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'COLD Bricks — заявка получена',
+            subject: 'Голд Брикс — заявка получена',
         );
     }
 

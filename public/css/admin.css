@@ -7,6 +7,9 @@
  */
 
 :root {
+    /* System font stack — no external web-font request (fast admin load). */
+    --font-family: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !important;
+
     --gb-bg:        #d8e3ef;
     --gb-bg-dark:   #0f172a;     /* slate-900 — backdrop for dark mode */
     --gb-ink:       #1d2940;
@@ -23,7 +26,7 @@
 .fi-layout,
 .fi-simple-layout {
     background-color: var(--gb-bg);
-    background-image: url('/img/fon.png');
+    background-image: url('/img/fon.webp');
     background-repeat: no-repeat;
     background-size: cover;
     background-position: center;
