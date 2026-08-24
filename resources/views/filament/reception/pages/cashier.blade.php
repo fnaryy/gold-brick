@@ -3,11 +3,16 @@
         <x-filament::section heading="Пробить оплату">
             {{ $this->form }}
 
-            <x-slot name="footer">
+            {{-- x-filament::section has no "footer" named slot (only a
+                 footerActions prop expecting Action objects) — a
+                 <x-slot name="footer"> here is silently dropped and the
+                 button never renders. Keep it in the default slot instead,
+                 still inside the <form> so wire:submit fires on click. --}}
+            <div class="mt-6">
                 <x-filament::button type="submit" size="lg" icon="heroicon-o-banknotes">
                     Пробить оплату
                 </x-filament::button>
-            </x-slot>
+            </div>
         </x-filament::section>
     </form>
 
