@@ -53,6 +53,14 @@ class ReceptionPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Reception/Pages'), for: 'App\\Filament\\Reception\\Pages')
             // No Pages\Dashboard::class here on purpose — the Cashier page
             // (slug '') is the panel's landing page instead.
+            // Widgets used by Statistics (see getWidgets()) MUST be discovered
+            // here too — Filament only registers a widget class with Livewire's
+            // component registry (Livewire::component(...)) when it goes through
+            // ->widgets()/discoverWidgets(). Without it, Livewire's fallback
+            // name<->class round-trip breaks for any class outside the
+            // App\Livewire namespace and every widget 500s with
+            // "Unable to find component".
+            ->discoverWidgets(in: app_path('Filament/Reception/Widgets'), for: 'App\\Filament\\Reception\\Widgets')
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => '<link rel="stylesheet" href="'.asset('css/admin.css').'?v='.@filemtime(public_path('css/admin.css')).'">'

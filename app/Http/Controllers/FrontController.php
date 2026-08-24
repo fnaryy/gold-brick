@@ -28,6 +28,7 @@ class FrontController extends Controller
     public function index(): View
     {
         $events = Event::active()
+            ->visibleOnSite()
             ->with(['images'])
             ->orderBy('order')
             ->get();

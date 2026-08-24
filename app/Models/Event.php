@@ -34,13 +34,15 @@ class Event extends Model implements Sortable
         'full_description',
         'image',
         'is_active',
+        'show_on_site',
         'order',
     ];
 
     protected $casts = [
-        'price'     => 'integer',
-        'is_active' => 'boolean',
-        'order'     => 'integer',
+        'price'        => 'integer',
+        'is_active'    => 'boolean',
+        'show_on_site' => 'boolean',
+        'order'        => 'integer',
     ];
 
     /**
@@ -99,5 +101,15 @@ class Event extends Model implements Sortable
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Публичный сайт (онлайн-бронирование) показывает только услуги с
+     * show_on_site = true. Касса ресепшена (Cashier) этот скоуп не
+     * применяет — там видны все активные услуги, включая «только для кассы».
+     */
+    public function scopeVisibleOnSite($query)
+    {
+        return $query->where('show_on_site', true);
     }
 }

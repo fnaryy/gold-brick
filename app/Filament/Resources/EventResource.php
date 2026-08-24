@@ -44,6 +44,12 @@ class EventResource extends Resource
 
                 Forms\Components\Toggle::make('is_active')
                     ->label('Опубликовано')
+                    ->helperText('Общий выключатель услуги — выключите, чтобы убрать её отовсюду (и с сайта, и с кассы ресепшена).')
+                    ->default(true),
+
+                Forms\Components\Toggle::make('show_on_site')
+                    ->label('Показывать на сайте')
+                    ->helperText('Выключите для услуг, которые продаются только на кассе ресепшена (вход, экскурсовод и т.п.) — на сайте для онлайн-брони показываться не будет, но останется доступна на кассе.')
                     ->default(true),
 
                 Forms\Components\TextInput::make('order')
@@ -109,6 +115,10 @@ class EventResource extends Resource
 
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Активно')
+                    ->boolean(),
+
+                Tables\Columns\IconColumn::make('show_on_site')
+                    ->label('На сайте')
                     ->boolean(),
 
                 Tables\Columns\TextColumn::make('order')
