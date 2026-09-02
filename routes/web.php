@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\FrontController;
+use App\Http\Controllers\ReceptionReportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,3 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [FrontController::class, 'index'])->name('home');
 Route::get('/booking/slots', [FrontController::class, 'slots'])->name('booking.slots');
 Route::post('/book', [FrontController::class, 'store'])->name('booking.store');
+
+// Печатная версия статистики ресепшена (кнопка на /reception/statistics).
+// Путь вне префикса `reception`, чтобы не пересекаться с роутами Filament-панели.
+Route::get('/reception-report/statistics', [ReceptionReportController::class, 'statistics'])
+    ->name('reception.statistics.print');
