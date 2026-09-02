@@ -11,13 +11,19 @@ use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 
 /**
  * «Источники» — учёт того, откуда к нам приходят люди. Сотрудник ресепшена
- * сам заводит источники (Инстаграм, ВК, Телеграм, лифт, баннер…) и в течение
- * смены отмечает пришедших кнопками +1 / +2 / +5 по каждому. Счётчик на
- * карточке — сумма за сегодняшний день (смену); «всего» — за всё время.
+ * сам заводит источники (Инстаграм, ВК, Телеграм, лифт, баннер…) и отмечает
+ * пришедших кнопками +1 / +2 / +5 по каждому.
+ *
+ * Отметки хранятся в базе постоянно и никогда не сбрасываются — период
+ * просмотра (сегодня / 7 дней / 30 дней / всё время) переключается на самой
+ * странице через $period. По умолчанию открывается «сегодня» — рабочий
+ * режим смены.
  *
  * Доступна всем пользователям панели ресепшена (и кассиру, и админу) —
  * в отличие от «Расходов», это ежедневная работа смены.
@@ -33,11 +39,27 @@ class Referrals extends Page implements HasForms
 
     protected static string $view = 'filament.reception.pages.referrals';
 
+    /** Периоды просмотра: ключ => подпись. */
+    public const PERIODS = [
+        'today' => 'Сегодня',
+        'week'  => '7 дней',
+        'month' => '30 дней',
+        'all'   => 'Всё время',
+    ];
+
+    /** Выбранный период; сохраняется в query-строку, чтобы переживал перезагрузку. */
+    #[Url]
+    public string $period = 'today';
+
     /** @var array<string, mixed> */
     public ?array $data = [];
 
     public function mount(): void
     {
+        if (! array_key_exists($this->period, self::PERIODS)) {
+            $this->period = 'today';
+        }
+
         $this->form->fill();
     }
 
@@ -52,6 +74,13 @@ class Referrals extends Page implements HasForms
                     ->maxLength(60),
             ])
             ->statePath('data');
+    }
+
+    public function setPeriod(string $period): void
+    {
+        if (array_key_exists($period, self::PERIODS)) {
+            $this->period = $period;
+        }
     }
 
     public function addSource(): void
@@ -114,15 +143,14 @@ class Referrals extends Page implements HasForms
     }
 
     /**
-     * Убрать последнюю сегодняшнюю отметку по источнику — на случай промаха.
+     * Убрать последнюю отметку по источнику в пределах выбранного периода —
+     * на случай промаха.
      */
     public function undoLast(int $sourceId): void
     {
-        ReferralVisit::where('referral_source_id', $sourceId)
-            ->whereDate('created_at', today())
-            ->latest('id')
-            ->first()
-            ?->delete();
+        $this->applyPeriod(
+            ReferralVisit::where('referral_source_id', $sourceId)->latest('id')
+        )->first()?->delete();
     }
 
     public function deleteVisit(int $visitId): void
@@ -131,12 +159,14 @@ class Referrals extends Page implements HasForms
     }
 
     /**
-     * Источники с посчитанными «сегодня» и «всего».
+     * Источники с суммой посетителей за выбранный период и за всё время.
      *
-     * @return \Illuminate\Support\Collection<int, object{id:int,name:string,today:int,total:int}>
+     * @return \Illuminate\Support\Collection<int, object{id:int,name:string,count:int,total:int}>
      */
     public function sources(): \Illuminate\Support\Collection
     {
+        $start = $this->periodStart();
+
         return ReferralSource::query()
             ->orderBy('sort')
             ->orderBy('id')
@@ -144,27 +174,65 @@ class Referrals extends Page implements HasForms
             ->map(fn (ReferralSource $s): object => (object) [
                 'id'    => $s->id,
                 'name'  => $s->name,
-                'today' => (int) $s->visits()->whereDate('created_at', today())->sum('visitors_count'),
+                'count' => (int) $s->visits()
+                    ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+                    ->sum('visitors_count'),
                 'total' => (int) $s->visits()->sum('visitors_count'),
             ]);
     }
 
     /**
-     * Отметки за сегодняшнюю смену — для контроля и отмены ошибочных.
+     * Отметки за выбранный период — для контроля и отмены ошибочных.
      *
      * @return Collection<int, ReferralVisit>
      */
-    public function todayVisits(): Collection
+    public function periodVisits(): Collection
     {
-        return ReferralVisit::with('source')
-            ->whereDate('created_at', today())
-            ->latest('id')
-            ->limit(100)
-            ->get();
+        return $this->applyPeriod(
+            ReferralVisit::with('source')->latest('id')->limit(200)
+        )->get();
     }
 
-    public function todayTotal(): int
+    public function periodTotal(): int
     {
-        return (int) ReferralVisit::whereDate('created_at', today())->sum('visitors_count');
+        return (int) $this->applyPeriod(ReferralVisit::query())->sum('visitors_count');
+    }
+
+    /** @return array<string, string> */
+    public function periods(): array
+    {
+        return self::PERIODS;
+    }
+
+    public function periodLabel(): string
+    {
+        return self::PERIODS[$this->period] ?? self::PERIODS['today'];
+    }
+
+    /**
+     * Начало выбранного периода; null — «всё время» (без ограничения по дате).
+     */
+    protected function periodStart(): ?Carbon
+    {
+        return match ($this->period) {
+            'today' => today(),
+            'week'  => today()->subDays(6),
+            'month' => today()->subDays(29),
+            default => null,
+        };
+    }
+
+    /**
+     * Навесить фильтр по периоду на любой билдер запроса к referral_visits.
+     *
+     * @template T
+     * @param  T  $query
+     * @return T
+     */
+    protected function applyPeriod($query)
+    {
+        $start = $this->periodStart();
+
+        return $start ? $query->where('created_at', '>=', $start) : $query;
     }
 }
