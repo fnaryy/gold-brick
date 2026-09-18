@@ -483,8 +483,13 @@
 
     {{-- ============================================================
          PARTNERS ("Наши партнёры") — admin-managed logo strip at the
-         bottom of the page. Click a logo to open a card with the
-         description and social links (VK / website).
+         bottom of the page, always a single row. When it doesn't fit
+         (many partners, or a narrow phone screen) the row scrolls
+         horizontally: native touch scroll on mobile (swipe, stop with a
+         finger, tap the one you need) plus arrow buttons on desktop —
+         same swipeable-row pattern as the gallery block above.
+         Click a logo to open a card with the description and social
+         links (VK / website).
          ============================================================ --}}
     @if ($partners->isNotEmpty())
         <section id="partners" class="max-w-6xl mx-auto px-4 mt-20 md:mt-28" x-data="partnersCatalog()" x-cloak>
@@ -493,27 +498,46 @@
                 <h2 class="font-display text-3xl md:text-4xl font-extrabold text-gb-ink mt-1">Наши партнёры</h2>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 md:gap-6">
-                @foreach ($partners as $partner)
-                    @php
-                        $partnerPayload = [
-                            'name'        => $partner->name,
-                            'logo'        => $partner->logo_url,
-                            'description' => $partner->description,
-                            'vk'          => $partner->vk_url,
-                            'website'     => $partner->website_url,
-                        ];
-                    @endphp
-                    <button type="button"
-                            @click="open({{ Js::from($partnerPayload) }})"
-                            class="bg-white rounded-2xl border border-gb-ink/5 shadow-gb-card hover:shadow-xl transition p-5 flex flex-col items-center gap-3 text-center">
-                        <span class="w-20 h-20 rounded-xl overflow-hidden bg-gb-bg flex items-center justify-center">
-                            <img src="{{ $partner->logo_url }}" alt="{{ $partner->name }}"
-                                 class="w-full h-full object-contain" loading="lazy" decoding="async">
-                        </span>
-                        <span class="font-semibold text-gb-ink text-sm leading-snug">{{ $partner->name }}</span>
-                    </button>
-                @endforeach
+            <div class="relative">
+                {{-- Desktop: scroll the row left (only when the row overflows) --}}
+                <button type="button" @click="scrollRow(-1)" aria-label="Назад"
+                        :class="{ 'md:!hidden': !overflowing }"
+                        class="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-gb-card items-center justify-center text-gb-ink hover:bg-gb-bg transition">
+                    <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                </button>
+
+                {{-- The row itself: native touch scroll + snap, so a swipe can be
+                     stopped mid-scroll with a finger and the card under it tapped. --}}
+                <div x-ref="row"
+                     class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    @foreach ($partners as $partner)
+                        @php
+                            $partnerPayload = [
+                                'name'        => $partner->name,
+                                'logo'        => $partner->logo_url,
+                                'description' => $partner->description,
+                                'vk'          => $partner->vk_url,
+                                'website'     => $partner->website_url,
+                            ];
+                        @endphp
+                        <button type="button"
+                                @click="open({{ Js::from($partnerPayload) }})"
+                                class="snap-start shrink-0 w-32 sm:w-40 bg-white rounded-2xl border border-gb-ink/5 shadow-gb-card hover:shadow-xl transition p-4 flex flex-col items-center gap-3 text-center">
+                            <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-gb-bg flex items-center justify-center">
+                                <img src="{{ $partner->logo_url }}" alt="{{ $partner->name }}"
+                                     class="w-full h-full object-contain" loading="lazy" decoding="async">
+                            </span>
+                            <span class="font-semibold text-gb-ink text-xs sm:text-sm leading-snug line-clamp-2">{{ $partner->name }}</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                {{-- Desktop: scroll the row right (only when the row overflows) --}}
+                <button type="button" @click="scrollRow(1)" aria-label="Вперёд"
+                        :class="{ 'md:!hidden': !overflowing }"
+                        class="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white shadow-gb-card items-center justify-center text-gb-ink hover:bg-gb-bg transition">
+                    <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                </button>
             </div>
 
             {{-- Partner card modal --}}
@@ -694,12 +718,31 @@
             };
         }
 
-        // Alpine state for the "Наши партнёры" card modal — independent of
-        // eventsCatalog() so opening a partner card never touches the
-        // events modal state.
+        // Alpine state for the "Наши партнёры" strip: a single swipeable row
+        // (same overflow-measuring pattern as photoGallery() above) plus the
+        // card modal. Independent of eventsCatalog() so opening a partner
+        // card never touches the events modal state.
         function partnersCatalog() {
             return {
                 active: null,
+                overflowing: false,
+
+                init() {
+                    this.$nextTick(() => this.measure());
+                    window.addEventListener('resize', () => this.measure());
+                },
+                // Whether the row overflows (so the desktop arrows are worth showing) —
+                // on mobile the row always scrolls natively regardless of this flag.
+                measure() {
+                    const el = this.$refs.row;
+                    this.overflowing = !!el && el.scrollWidth > el.clientWidth + 4;
+                },
+                // Scroll the row with the desktop arrow buttons.
+                scrollRow(dir) {
+                    const el = this.$refs.row;
+                    if (el) el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 240), behavior: 'smooth' });
+                },
+
                 open(data) {
                     this.active = data;
                     document.body.style.overflow = 'hidden';
