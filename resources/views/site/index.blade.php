@@ -480,6 +480,91 @@
             </div>
         </div>
     </section>
+
+    {{-- ============================================================
+         PARTNERS ("Наши партнёры") — admin-managed logo strip at the
+         bottom of the page. Click a logo to open a card with the
+         description and social links (VK / website).
+         ============================================================ --}}
+    @if ($partners->isNotEmpty())
+        <section id="partners" class="max-w-6xl mx-auto px-4 mt-20 md:mt-28" x-data="partnersCatalog()" x-cloak>
+            <div class="mb-8 text-center">
+                <div class="text-xs tracking-[0.18em] uppercase text-gb-blue font-semibold">Сотрудничество</div>
+                <h2 class="font-display text-3xl md:text-4xl font-extrabold text-gb-ink mt-1">Наши партнёры</h2>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 md:gap-6">
+                @foreach ($partners as $partner)
+                    @php
+                        $partnerPayload = [
+                            'name'        => $partner->name,
+                            'logo'        => $partner->logo_url,
+                            'description' => $partner->description,
+                            'vk'          => $partner->vk_url,
+                            'website'     => $partner->website_url,
+                        ];
+                    @endphp
+                    <button type="button"
+                            @click="open({{ Js::from($partnerPayload) }})"
+                            class="bg-white rounded-2xl border border-gb-ink/5 shadow-gb-card hover:shadow-xl transition p-5 flex flex-col items-center gap-3 text-center">
+                        <span class="w-20 h-20 rounded-xl overflow-hidden bg-gb-bg flex items-center justify-center">
+                            <img src="{{ $partner->logo_url }}" alt="{{ $partner->name }}"
+                                 class="w-full h-full object-contain" loading="lazy" decoding="async">
+                        </span>
+                        <span class="font-semibold text-gb-ink text-sm leading-snug">{{ $partner->name }}</span>
+                    </button>
+                @endforeach
+            </div>
+
+            {{-- Partner card modal --}}
+            <div x-show="active" x-transition.opacity
+                 class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4"
+                 @keydown.escape.window="close()"
+                 style="display: none">
+                <div class="bg-white max-w-md w-full max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl p-6 md:p-8"
+                     @click.outside="close()" x-show="active" x-transition>
+                    <template x-if="active">
+                        <div>
+                            <div class="flex items-start justify-between gap-3">
+                                <span class="w-16 h-16 rounded-xl overflow-hidden bg-gb-bg flex items-center justify-center shrink-0">
+                                    <img :src="active.logo" :alt="active.name" class="w-full h-full object-contain">
+                                </span>
+                                <button type="button" @click="close()" aria-label="Закрыть"
+                                        class="w-9 h-9 rounded-full bg-gb-bg flex items-center justify-center hover:bg-gb-bg/70 shrink-0">
+                                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                                </button>
+                            </div>
+
+                            <h3 class="font-display text-xl md:text-2xl font-extrabold text-gb-ink mt-4" x-text="active.name"></h3>
+
+                            <p class="mt-3 text-gb-mute text-sm leading-relaxed" style="white-space: pre-line" x-show="active.description" x-text="active.description"></p>
+
+                            <div class="mt-6 flex flex-wrap gap-3">
+                                <template x-if="active.vk">
+                                    <a :href="active.vk" target="_blank" rel="noopener"
+                                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0077FF] text-white text-sm font-semibold hover:brightness-110 transition">
+                                        <span class="w-5 h-5 rounded bg-white/25 flex items-center justify-center text-[10px] font-black tracking-tight">VK</span>
+                                        ВКонтакте
+                                    </a>
+                                </template>
+                                <template x-if="active.website">
+                                    <a :href="active.website" target="_blank" rel="noopener"
+                                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gb-ink text-white text-sm font-semibold hover:bg-gb-blue-dk transition">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                            <circle cx="12" cy="12" r="9"/>
+                                            <ellipse cx="12" cy="12" rx="4" ry="9"/>
+                                            <path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/>
+                                        </svg>
+                                        Сайт
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+    @endif
 @endsection
 
 @push('scripts')
@@ -605,6 +690,23 @@
                         dx < 0 ? this.next() : this.prev();
                     }
                     this._touchX = null;
+                },
+            };
+        }
+
+        // Alpine state for the "Наши партнёры" card modal — independent of
+        // eventsCatalog() so opening a partner card never touches the
+        // events modal state.
+        function partnersCatalog() {
+            return {
+                active: null,
+                open(data) {
+                    this.active = data;
+                    document.body.style.overflow = 'hidden';
+                },
+                close() {
+                    this.active = null;
+                    document.body.style.overflow = '';
                 },
             };
         }

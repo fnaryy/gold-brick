@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\City;
 use App\Models\ContentBlock;
 use App\Models\Event;
+use App\Models\Partner;
 use App\Models\TimeSlot;
 use App\Services\TelegramNotifier;
 use Illuminate\Http\JsonResponse;
@@ -42,7 +43,10 @@ class FrontController extends Controller
             ->orderBy('order')
             ->get();
 
-        return view('site.index', compact('events', 'cities', 'timeSlots', 'blocks'));
+        // "Наши партнёры" — логотипы внизу главной, тоже ведутся в админке.
+        $partners = Partner::active()->orderBy('order')->get();
+
+        return view('site.index', compact('events', 'cities', 'timeSlots', 'blocks', 'partners'));
     }
 
     /**
