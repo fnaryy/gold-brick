@@ -507,8 +507,13 @@
                 </button>
 
                 {{-- The row itself: native touch scroll + snap, so a swipe can be
-                     stopped mid-scroll with a finger and the card under it tapped. --}}
+                     stopped mid-scroll with a finger and the card under it tapped.
+                     Centered when everything fits (few partners); once it overflows
+                     the centering is dropped — otherwise the browser clips the start
+                     of an overflowing centered flex row and part of it becomes
+                     unreachable by scrolling. --}}
                 <div x-ref="row"
+                     :class="{ 'justify-center': !overflowing }"
                      class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     @foreach ($partners as $partner)
                         @php
@@ -563,22 +568,26 @@
 
                             <p class="mt-3 text-gb-mute text-sm leading-relaxed" style="white-space: pre-line" x-show="active.description" x-text="active.description"></p>
 
-                            <div class="mt-6 flex flex-wrap gap-3">
+                            {{-- Соцсети/сайт — аккуратные пилюли с иконкой-бейджем,
+                                 сгруппированы по центру карточки. --}}
+                            <div class="mt-6 flex flex-wrap justify-center gap-3">
                                 <template x-if="active.vk">
                                     <a :href="active.vk" target="_blank" rel="noopener"
-                                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0077FF] text-white text-sm font-semibold hover:brightness-110 transition">
-                                        <span class="w-5 h-5 rounded bg-white/25 flex items-center justify-center text-[10px] font-black tracking-tight">VK</span>
+                                       class="inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2 rounded-full bg-[#0077FF] text-white text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-105 active:scale-95 transition">
+                                        <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-black tracking-tight">VK</span>
                                         ВКонтакте
                                     </a>
                                 </template>
                                 <template x-if="active.website">
                                     <a :href="active.website" target="_blank" rel="noopener"
-                                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gb-ink text-white text-sm font-semibold hover:bg-gb-blue-dk transition">
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                            <circle cx="12" cy="12" r="9"/>
-                                            <ellipse cx="12" cy="12" rx="4" ry="9"/>
-                                            <path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/>
-                                        </svg>
+                                       class="inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2 rounded-full bg-gb-ink text-white text-sm font-semibold shadow-sm hover:shadow-md hover:bg-gb-blue-dk active:scale-95 transition">
+                                        <span class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                                                <circle cx="12" cy="12" r="8.5"/>
+                                                <ellipse cx="12" cy="12" rx="3.6" ry="8.5"/>
+                                                <path d="M3.8 9.5h16.4M3.8 14.5h16.4"/>
+                                            </svg>
+                                        </span>
                                         Сайт
                                     </a>
                                 </template>
