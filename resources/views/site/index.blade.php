@@ -573,15 +573,15 @@
                             <div class="mt-6 flex flex-wrap justify-center gap-3">
                                 <template x-if="active.vk">
                                     <a :href="active.vk" target="_blank" rel="noopener"
-                                       class="inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2 rounded-full bg-[#0077FF] text-white text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-105 active:scale-95 transition">
+                                       class="inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2 rounded-full bg-gb-blue text-white text-sm font-semibold shadow-sm hover:shadow-md hover:bg-gb-blue-dk active:scale-95 transition">
                                         <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-black tracking-tight">VK</span>
                                         ВКонтакте
                                     </a>
                                 </template>
                                 <template x-if="active.website">
                                     <a :href="active.website" target="_blank" rel="noopener"
-                                       class="inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2 rounded-full bg-gb-ink text-white text-sm font-semibold shadow-sm hover:shadow-md hover:bg-gb-blue-dk active:scale-95 transition">
-                                        <span class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center">
+                                       class="inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2 rounded-full bg-gb-green text-white text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-95 active:scale-95 transition">
+                                        <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
                                                 <circle cx="12" cy="12" r="8.5"/>
                                                 <ellipse cx="12" cy="12" rx="3.6" ry="8.5"/>
